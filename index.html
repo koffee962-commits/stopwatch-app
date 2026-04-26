@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stopwatch</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0f0f0f;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      color: #fff;
+    }
+
+    .card {
+      text-align: center;
+      padding: 3rem 4rem;
+      background: #1a1a1a;
+      border-radius: 2rem;
+      box-shadow: 0 0 60px rgba(99, 179, 237, 0.08);
+    }
+
+    .title {
+      font-size: 0.85rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: #555;
+      margin-bottom: 2rem;
+    }
+
+    .display {
+      font-size: clamp(3.5rem, 10vw, 5.5rem);
+      font-variant-numeric: tabular-nums;
+      font-weight: 200;
+      letter-spacing: 0.05em;
+      color: #e2e8f0;
+      margin-bottom: 0.25rem;
+    }
+
+    .ms {
+      font-size: clamp(1.5rem, 4vw, 2rem);
+      color: #4a90d9;
+      font-weight: 300;
+      margin-bottom: 2.5rem;
+    }
+
+    .controls {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+    }
+
+    button {
+      width: 5rem;
+      height: 5rem;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      font-size: 1.5rem;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+
+    button:active { transform: scale(0.93); }
+
+    #btnStartStop {
+      background: #3b82f6;
+      color: #fff;
+      box-shadow: 0 0 24px rgba(59, 130, 246, 0.4);
+    }
+
+    #btnStartStop.running {
+      background: #ef4444;
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.4);
+    }
+
+    #btnReset {
+      background: #262626;
+      color: #888;
+      border: 1px solid #333;
+    }
+
+    #btnReset:hover { color: #ccc; }
+
+    .laps {
+      margin-top: 2rem;
+      max-height: 220px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #333 transparent;
+    }
+
+    .lap-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.5rem 0.25rem;
+      border-bottom: 1px solid #222;
+      font-size: 0.9rem;
+      color: #888;
+    }
+
+    .lap-item:first-child { color: #60a5fa; }
+
+    .lap-num { color: #444; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <p class="title">Stopwatch</p>
+    <div class="display" id="display">00:00</div>
+    <div class="ms" id="ms">.00</div>
+    <div class="controls">
+      <button id="btnReset" title="リセット / ラップ">↺</button>
+      <button id="btnStartStop" title="スタート / ストップ">▶</button>
+    </div>
+    <div class="laps" id="laps"></div>
+  </div>
+
+  <script>
+    let startTime = 0, elapsed = 0, raf = null;
+    let running = false, lapBase = 0;
+
+    const display = document.getElementById('display');
+    const ms = document.getElementById('ms');
+    const btnSS = document.getElementById('btnStartStop');
+    const btnR = document.getElementById('btnReset');
+    const lapsEl = document.getElementById('laps');
+
+    function fmt(total) {
+      const m = Math.floor(total / 60000);
+      const s = Math.floor((total % 60000) / 1000);
+      const cs = Math.floor((total % 1000) / 10);
+      return {
+        main: `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`,
+        ms: `.${String(cs).padStart(2,'0')}`
+      };
+    }
+
+    function tick() {
+      elapsed = Date.now() - startTime;
+      const t = fmt(elapsed);
+      display.textContent = t.main;
+      ms.textContent = t.ms;
+      raf = requestAnimationFrame(tick);
+    }
+
+    btnSS.addEventListener('click', () => {
+      if (!running) {
+        startTime = Date.now() - elapsed;
+        raf = requestAnimationFrame(tick);
+        running = true;
+        btnSS.textContent = '⏸';
+        btnSS.classList.add('running');
+        btnR.textContent = '⚑';
+      } else {
+        cancelAnimationFrame(raf);
+        running = false;
+        btnSS.textContent = '▶';
+        btnSS.classList.remove('running');
+        btnR.textContent = '↺';
+      }
+    });
+
+    btnR.addEventListener('click', () => {
+      if (running) {
+        // ラップ記録
+        const lapTime = elapsed - lapBase;
+        lapBase = elapsed;
+        const lapNum = lapsEl.children.length + 1;
+        const t = fmt(lapTime);
+        const item = document.createElement('div');
+        item.className = 'lap-item';
+        item.innerHTML = `<span class="lap-num">Lap ${lapNum}</span><span>${t.main}${t.ms}</span>`;
+        lapsEl.prepend(item);
+      } else {
+        // リセット
+        cancelAnimationFrame(raf);
+        elapsed = 0; lapBase = 0;
+        display.textContent = '00:00';
+        ms.textContent = '.00';
+        lapsEl.innerHTML = '';
+        btnR.textContent = '↺';
+      }
+    });
+  </script>
+</body>
+</html>
